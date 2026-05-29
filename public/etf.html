@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>投資模擬器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50 p-4 md:p-8">
+    <div class="max-w-6xl mx-auto bg-white p-6 rounded-lg shadow-md">
+        <h1 class="text-2xl font-bold mb-6">投資模擬參數設定</h1>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 p-4 bg-gray-50 rounded border">
+            <div><label class="block text-sm font-bold">初始本金:</label><input type="number" id="principal" value="1000000" class="w-full border p-2 rounded"></div>
+            <div><label class="block text-sm font-bold">初始股價:</label><input type="number" id="price" value="50" class="w-full border p-2 rounded"></div>
+            <div><label class="block text-sm font-bold">每月投入:</label><input type="number" id="monthly" value="0" class="w-full border p-2 rounded"></div>
+            <div><label class="block text-sm font-bold">模擬月數:</label><input type="number" id="months" value="60" class="w-full border p-2 rounded"></div>
+            <div><label class="block text-sm font-bold">每張配息(元):</label><input type="number" id="dividend" value="0.9" step="0.1" class="w-full border p-2 rounded"></div>
+            <div><label class="block text-sm font-bold">配息頻率(月):</label><input type="number" id="payoutFreq" value="3" class="w-full border p-2 rounded"></div>
+            <div><label class="block text-sm font-bold">股價下限(倍):</label><input type="number" id="triLow" value="0.8" step="0.01" class="w-full border p-2 rounded"></div>
+            <div><label class="block text-sm font-bold">股價眾數(倍):</label><input type="number" id="triMode" value="0.95" step="0.01" class="w-full border p-2 rounded"></div>
+        </div>
+        <button onclick="runSimulation()" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">執行模擬</button>
+
+        <div class="mt-8"><canvas id="myChart" class="max-h-96"></canvas></div>
+
+        <div id="summary" class="mt-8 p-6 bg-blue-50 border-l-4 border-blue-600 rounded hidden">
+            <h2 class="text-xl font-bold mb-2">模擬最終結果</h2>
+            <div id="summary-content" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+        </div>
+
+        <div class="mt-8 overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead><tr class="bg-gray-100"><th class="p-2 border">月份</th><th class="p-2 border">股價</th><th class="p-2 border">買入股數</th><th class="p-2 border">領息再投入</th><th class="p-2 border">總持股</th><th class="p-2 border">備註</th></tr></thead>
+                <tbody id="result-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // 三角分佈實作
+        function randomTriangular(low, high, mode) {
+            const u = Math.random();
+            const F = (mode - low) / (high - low);
+            if (u < F) return low + Math.sqrt(u * (high - low) * (mode - low));
+            return high - Math.sqrt((1 - u) * (high - low) * (high - mode));
+        }
+
+        let chart;
+        function runSimulation() {
+            const principal = parseFloat(document.getElementById('principal').value);
+            const initPrice = parseFloat(document.getElementById('price').value);
+            const monthlyInvestment = parseFloat(document.getElementById('monthly').value);
+            const months = parseInt(document.getElementById('months').value);
+            const divPerShare = parseFloat(document.getElementById('dividend').value);
+            const freq = parseInt(document.getElementById('payoutFreq').value);
+            const triLow = parseFloat(document.getElementById('triLow').value);
+            const triMode = parseFloat(document.getElementById('triMode').value);
+
+            let currentShares = principal / initPrice;
+            let currentPrice = initPrice;
+            let totalInvested = principal;
+            let tbody = document.getElementById('result-body');
+            tbody.innerHTML = '';
+
+            let chartLabels = [], chartData = [];
+
+            for (let m = 1; m <= months; m++) {
+                // 應用三角分佈，最高價設定為 initPrice 本身
+                currentPrice = Math.round(randomTriangular(initPrice * triLow, initPrice, initPrice * triMode) * 100) / 100;
+
+                let msg = "";
+                let divShares = 0;
+
+                if (m % freq === 0) {
+                    let divTotal = (currentShares / 1000) * divPerShare * 1000;
+                    divShares = divTotal / currentPrice;
+                    currentShares += divShares;
+                    msg = `領息: ${divTotal.toFixed(2)}元`;
+                }
+
+                let bought = monthlyInvestment / currentPrice;
+                currentShares += bought;
+                totalInvested += monthlyInvestment;
+
+                tbody.innerHTML += `<tr><td class="p-2 border">${m}</td><td class="p-2 border">${currentPrice.toFixed(2)}</td><td class="p-2 border">${bought.toFixed(2)}</td><td class="p-2 border">${divShares.toFixed(2)}</td><td class="p-2 border font-bold">${currentShares.toFixed(2)}</td><td class="p-2 border text-green-600">${msg}</td></tr>`;
+
+                chartLabels.push(m);
+                chartData.push(currentShares * currentPrice);
+            }
+
+            const finalValue = currentShares * currentPrice;
+            const roi = ((finalValue - totalInvested) / totalInvested) * 100;
+
+            // 更新統計區塊
+            document.getElementById('summary').classList.remove('hidden');
+            document.getElementById('summary-content').innerHTML = `
+                <div><p class="text-sm">總投入本金</p><p class="text-lg font-bold">${totalInvested.toLocaleString(undefined, {maximumFractionDigits: 2})} 元</p></div>
+                <div><p class="text-sm">最終市值</p><p class="text-lg font-bold">${finalValue.toLocaleString(undefined, {maximumFractionDigits: 2})} 元</p></div>
+                <div><p class="text-sm">總報酬率</p><p class="text-lg font-bold ${roi >= 0 ? 'text-red-600' : 'text-green-600'}">${roi.toFixed(2)} %</p></div>
+            `;
+
+            const ctx = document.getElementById('myChart').getContext('2d');
+            if (chart) chart.destroy();
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: { labels: chartLabels, datasets: [{ label: '總市值', data: chartData, borderColor: '#2563eb' }] },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+    </script>
+</body>
+</html>
