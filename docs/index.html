@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>我的導覽頁</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         :root {
             --bg-color: #f4f7f6;
@@ -13,17 +14,32 @@
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Segoe UI', sans-serif;
             background-color: var(--bg-color);
             color: var(--text-color);
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 50px 20px;
+            padding: 40px 20px;
             margin: 0;
         }
 
-        h1 { margin-bottom: 40px; }
+        /* 社交導覽列樣式 */
+        .social-nav {
+            margin-bottom: 30px;
+            display: flex;
+            gap: 20px;
+        }
+
+        .social-nav a {
+            font-size: 24px;
+            color: var(--text-color);
+            transition: color 0.3s;
+        }
+
+        .social-nav a:hover {
+            color: var(--accent-color);
+        }
 
         .nav-container {
             display: grid;
@@ -41,21 +57,24 @@
             text-decoration: none;
             color: var(--text-color);
             box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            transition: transform 0.3s ease;
         }
 
         .nav-card:hover {
-            transform: translateY(-10px);
+            transform: translateY(-5px);
             box-shadow: 0 8px 12px rgba(0,0,0,0.15);
-            color: var(--accent-color);
         }
-
-        .nav-card h2 { margin-top: 0; }
     </style>
 </head>
 <body>
 
-    <h1>導覽選單</h1>
+    <div class="social-nav">
+        <a href="https://github.com/CarsonSlovoka/etf" target="_blank" title="GitHub"><i class="fab fa-github"></i></a>
+        <!-- <a href="https://discord.gg/你的連結" target="_blank" title="Discord"><i class="fab fa-discord"></i></a> -->
+        <!-- <a href="mailto:你的Email" title="Email"><i class="fas fa-envelope"></i></a> -->
+    </div>
+
+    <h1>專案導覽</h1>
 
     <div class="nav-container">
         <a href="etf.html" class="nav-card">
